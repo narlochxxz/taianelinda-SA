@@ -1,124 +1,99 @@
-
-# Devolutiva formativa — Atividade 02 da SA
+# Devolutiva formativa — B4 da SA
 
 **Estudante:** Taiane Emanuely Narloch  
 **Turma:** Rio Negrinho — Manhã  
 **Unidade Curricular:** Programação de Aplicativos  
 **Projeto:** Oficina Mecânica  
-**Atividade:** Interface funcional  
-**Arquivos analisados:** `codigo/app.py`, `interface/index.html`, `interface/script.js` e `interface/style.css`
+**Atividade:** Implementação de banco de dados e operações CRUD  
+**Referência da revisão:** 02/12/2026  
+**Arquivo analisado:** `codigo/app.py`
 
 ## O que você já conseguiu desenvolver
 
-Taiane, seu projeto apresenta uma interface web estruturada e integrada à aplicação Flask.
+Taiane, o banco da oficina passou a ser parte central do fluxo de atendimento.
 
-Você organizou funcionalidades de cadastro, consulta e acompanhamento das ordens de serviço.
+Em vez de registrar uma ordem de serviço isoladamente, você vinculou clientes, veículos e ordens no SQLite.
+
+Essa organização permite recuperar informações relacionadas e evita que todos os dados precisem ser repetidos em cada atendimento.
 
 Pontos positivos identificados:
 
-- Separou HTML, CSS e JavaScript.
-- Utilizou templates Jinja2 para apresentar dados da aplicação.
-- Criou abas para navegar entre funcionalidades.
-- Desenvolveu formulários para cadastro de veículos e abertura de ordens.
-- Implementou recursos de busca e filtros.
-- Criou indicadores para apresentar quantidades e situações das ordens.
-- Utilizou JavaScript para controlar a navegação e atualizar componentes.
-- Implementou máscara de telefone e normalização de placa.
-- Criou prévia de valores de orçamento.
-- Incluiu recursos de navegação por teclado.
-- Aplicou atributos de acessibilidade em diferentes componentes.
-- Utilizou funções para organizar operações da interface.
-- Incluiu comentários e docstrings no código.
+- As tabelas `clientes`, `veiculos` e `ordens_servico` representam entidades distintas.
+- O cadastro procura clientes pelo telefone e veículos pela placa antes de inserir registros.
+- As consultas relacionam veículos, clientes e ordens de serviço.
+- O código utiliza parâmetros SQL.
+- Existem operações de confirmação e reversão de transações.
+- A rota responsável pela alteração da situação da ordem executa `UPDATE`.
+- As funcionalidades estão integradas à aplicação Flask.
 
 ## Comparação com a devolutiva anterior
 
-### 1. Integração entre código e interface — ATENDIDO
+### 1. Integração entre formulários e persistência — ATENDIDO
 
-Na avaliação anterior, foi recomendado verificar a correspondência entre os campos dos formulários e as rotas Flask.
+As rotas de cadastro de veículos e ordens utilizam SQL.
 
-A nova interface utiliza formulários conectados às operações de cadastro, abertura de ordens e atualização de situações.
+### 2. Separação de responsabilidades — PARCIALMENTE ATENDIDO
 
-**Evolução positiva:** a estrutura demonstra ligação entre HTML e as funcionalidades do Python.
-
-### 2. Modularização — PARCIALMENTE ATENDIDO
-
-A interface está organizada em HTML, CSS e JavaScript, o que facilita sua manutenção.
-
-Entretanto, o código Python ainda concentra validações, operações de banco e rotas Flask.
-
-**Como melhorar:** separar gradualmente essas responsabilidades.
+O código organiza conexões e operações, mas ainda reúne rotas, regras de negócio e persistência.
 
 ### 3. Testes — PARCIALMENTE ATENDIDO
 
-O Python contém testes de funções auxiliares.
+Existe uma função denominada `testar_funcoes()`.
 
-**Como melhorar:** ampliar a verificação para os formulários, as rotas e a persistência dos registros.
-
-### 4. Segurança de execução — PENDENTE
-
-A configuração de desenvolvimento ainda utiliza uma chave padrão como alternativa e permite iniciar o Flask em modo de depuração.
-
-**Como melhorar:** utilizar configurações apropriadas antes de publicar o sistema fora do ambiente de desenvolvimento.
+Amplie os testes para verificar também as operações realizadas diretamente no SQLite.
 
 ## O que precisa ser corrigido
 
-### 5. Compreender os trechos utilizados
+### 4. Completar a quarta operação do CRUD
 
-O arquivo JavaScript contém um comentário indicando que a parte inicial da navegação por abas ainda precisa ser estudada.
+Não foi identificada uma operação `DELETE` no arquivo analisado.
 
-É positivo identificar os próprios pontos de aprendizagem.
+**Como melhorar:** criar uma ação de exclusão para um registro sem dependências ou implementar uma regra documentada de exclusão lógica.
 
-**Como melhorar:** revisar o funcionamento de `querySelectorAll()`, `forEach()`, `addEventListener()` e da navegação por teclado. Procure explicar com suas palavras o que cada trecho faz.
+Caso utilize o cancelamento de ordens, procure explicar a diferença entre cancelar um atendimento e excluir permanentemente um registro.
 
-### 6. Revisar as regras de alteração das ordens
+### 5. Definir mudanças válidas de situação
 
-**Como melhorar:** definir quais mudanças de situação são permitidas e impedir transições incompatíveis com o processo da oficina.
+Uma ordem concluída não deveria retornar automaticamente para uma etapa anterior sem uma regra específica.
 
-### 7. Melhorar a documentação de execução
+**Como melhorar:** centralizar as transições permitidas e verificar a situação atual antes de executar o `UPDATE`.
 
-**Como melhorar:** atualizar o README com dependências, comando para iniciar o Flask, acesso à página e procedimento de testes.
+Por exemplo, uma ordem em atendimento pode avançar para concluída. O retorno de uma ordem concluída exige uma regra própria.
+
+### 6. Proteger os relacionamentos
+
+A exclusão de um cliente ou veículo pode afetar ordens de serviço existentes.
+
+**Como melhorar:** habilitar e testar as chaves estrangeiras do SQLite e definir uma regra que preserve o histórico da oficina.
 
 ## Oportunidades de melhoria
 
-### 8. Aprimorar os cálculos monetários
+Continue separando gradualmente as funções de banco de dados das rotas Flask.
 
-O sistema utiliza `float` e arredondamentos.
-
-**Como melhorar:** estudar o uso de `Decimal` ou valores em centavos, garantindo consistência nos orçamentos.
-
-### 9. Testar a consistência entre interface e servidor
-
-**Como melhorar:** verificar se valores rejeitados pelo JavaScript também são rejeitados pelo Python. A validação não deve depender exclusivamente do navegador.
-
-### 10. Melhorar a organização dos módulos
-
-**Como melhorar:** considerar arquivos específicos para banco, validações, rotas e regras das ordens de serviço.
+Também vale revisar a utilização de valores monetários, evitando diferenças de arredondamento entre os orçamentos e os registros armazenados.
 
 ## Testes recomendados
 
-1. Cadastrar um veículo com placa válida.
-2. Tentar cadastrar placa inválida e duplicada.
-3. Testar telefone válido, inválido e vazio.
-4. Abrir uma ordem com valores de mão de obra e peças.
-5. Confirmar o cálculo apresentado na prévia.
-6. Filtrar ordens por situação e texto.
-7. Atualizar a situação de uma ordem.
-8. Reiniciar a aplicação e verificar os dados.
-9. Navegar pelas abas utilizando teclado.
-10. Verificar as mensagens apresentadas após entradas inválidas.
+| Teste | Resultado esperado |
+|---|---|
+| Cadastrar cliente, veículo e ordem | A listagem apresenta os dados relacionados corretamente |
+| Cadastrar a mesma placa novamente | O sistema evita duplicidades indevidas |
+| Alterar uma ordem e reiniciar | A nova situação permanece no banco |
+| Excluir um veículo com ordem vinculada | O histórico é preservado |
+| Tentar uma transição inválida | A operação é rejeitada com mensagem clara |
 
 ## Prioridades para a próxima versão
 
-1. **Compreender e explicar todas as funções utilizadas.**
-2. **Ampliar os testes de integração.**
-3. **Definir as transições permitidas das ordens.**
-4. **Revisar as configurações de segurança.**
-5. **Separar gradualmente os módulos Python.**
+- [ ] Completar a operação de exclusão.
+- [ ] Definir as transições permitidas das ordens.
+- [ ] Testar os relacionamentos entre tabelas.
+- [ ] Separar gradualmente rotas e persistência.
+- [ ] Registrar os resultados dos testes.
 
 ## Mensagem final
 
-Taiane, seu projeto apresenta uma evolução consistente na integração de Flask, HTML, CSS e JavaScript.
+Taiane, a relação entre as tabelas é um dos pontos mais interessantes da sua solução.
 
-A organização das abas, dos formulários e dos recursos de busca demonstra atenção à experiência do usuário.
+Na próxima entrega, procure explicar por que uma ordem precisa estar vinculada a um veículo e como o banco pode evitar registros inconsistentes.
 
-Continue aprofundando a compreensão dos recursos utilizados e desenvolvendo testes que comprovem o funcionamento do sistema.
+Sua aplicação já apresenta uma boa estrutura de integração. Agora, concentre-se nas situações excepcionais que podem ocorrer durante a utilização de um sistema real de oficina.
