@@ -62,9 +62,13 @@ def validar_valor(texto, permitir_zero=False):
 
     Aceita '100', '100.50' e '1.250,50'. Rejeita texto, negativos e 'nan'.
     """
-    texto = texto.strip()
-    if "," in texto:  # formato brasileiro: 1.250,50
+    texto = texto.strip().replace("R$", "").replace(" ", "")
+    # Se houver vírgula, ela é o separador decimal brasileiro.
+    # Sem vírgula, um ponto seguido de três dígitos é tratado como milhar.
+    if "," in texto:
         texto = texto.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", texto):
+        texto = texto.replace(".", "")
     try:
         valor = float(texto)
     except ValueError:
@@ -194,28 +198,12 @@ def atualizar_estrutura(conexao):
                 conexao.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {definicao}")
 
 
-def garantir_admin(conexao):
-    """Cria o usuário 'admin' se a tabela estiver vazia (primeira execução)."""
-    total = conexao.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]
-    if total == 0:
-        # Sem senha padrão fixa: usa ADMIN_SENHA ou gera uma aleatória e mostra uma única vez.
-        senha = os.environ.get("ADMIN_SENHA")
-        if not senha:
-            senha = secrets.token_urlsafe(8)
-            print(f"[primeira execução] usuário: admin | senha gerada: {senha}")
-        conexao.execute(
-            "INSERT INTO usuarios (usuario, senha_hash) VALUES (?, ?)",
-            ("admin", generate_password_hash(senha)),
-        )
-
-
 def criar_tabelas():
     """Cria a pasta e o arquivo do banco (se não existirem), as tabelas e atualiza bancos antigos."""
     CAMINHO_DB.parent.mkdir(parents=True, exist_ok=True)  # cria banco_de_dados/
     with conectar() as conexao:
         conexao.executescript(ESTRUTURA)
         atualizar_estrutura(conexao)
-        garantir_admin(conexao)
 
 
 def obter_ou_criar_cliente(conexao, nome, telefone):
@@ -247,6 +235,33 @@ app = Flask(
 # Necessária para as mensagens (flash) e para o login (session).
 # Sem SECRET_KEY definida, gera uma chave aleatória (o login cai ao reiniciar o servidor).
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
+)
+
+# Proteção CSRF simples para todos os formulários enviados por POST.
+@app.before_request
+def proteger_post():
+    if request.method == "POST":
+        token_sessao = session.get("csrf_token")
+        token_formulario = request.form.get("csrf_token", "")
+        if not token_sessao or not secrets.compare_digest(token_sessao, token_formulario):
+            return "Token de segurança inválido. Atualize a página e tente novamente.", 400
+
+@app.context_processor
+def disponibilizar_csrf():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return {"csrf_token": session["csrf_token"]}
+
+@app.after_request
+def cabecalhos_seguranca(resposta):
+    resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resposta.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resposta.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return resposta
 
 # Filtros usados no HTML: {{ valor | data }} e {{ valor | telefone }}
 app.add_template_filter(formatar_data, "data")
@@ -283,7 +298,7 @@ def login_obrigatorio(funcao):
 def login():
     """Tela de login (login.html). Se já estiver logado, vai para a principal."""
     if "usuario" in session:
-        return redirect("/")
+        return redirect(url_for("index"))
 
     if request.method == "POST":
         usuario = request.form.get("usuario", "").strip().lower()
@@ -292,7 +307,7 @@ def login():
         registro = buscar_usuario(usuario)
         if registro and check_password_hash(registro["senha_hash"], senha):
             session["usuario"] = usuario
-            return redirect("/")
+            return redirect(url_for("index"))
 
         flash("Usuário ou senha inválidos.", "erro")
         return render_template("login.html"), 401
@@ -303,9 +318,6 @@ def login():
 @app.route("/cadastro", methods=["GET", "POST"])
 def cadastro():
     """Tela de cadastro (cadastro.html): cria um novo usuário de acesso."""
-    if "usuario" in session:
-        return redirect("/")
-
     if request.method == "POST":
         usuario = request.form.get("usuario", "").strip().lower()
         senha = request.form.get("senha", "")
@@ -341,7 +353,8 @@ def cadastro():
     return render_template("cadastro.html", form={})
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
+@login_obrigatorio
 def logout():
     """Encerra a sessão e volta para o login."""
     session.clear()
@@ -428,7 +441,7 @@ def cadastrar():
         flash(f"Cliente {nome} e veículo {placa} cadastrados.", "sucesso")
     else:
         flash(f"Veículo {placa} cadastrado para o cliente já existente ({nome}).", "sucesso")
-    return redirect("/")
+    return redirect(url_for("index"))
 
 
 @app.route("/ordens", methods=["POST"])
@@ -471,7 +484,7 @@ def abrir_ordem():
         return recusar("Veículo não encontrado.", 404)
 
     flash(f"Ordem de serviço #{ordem_id} aberta.", "sucesso")
-    return redirect("/")
+    return redirect(url_for("index"))
 
 
 @app.route("/exportar")
@@ -526,7 +539,24 @@ def atualizar_status(ordem_id):
         return recusar("Ordem não encontrada.", 404)
 
     flash(f"Ordem #{ordem_id} agora está \"{status}\".", "sucesso")
-    return redirect("/")
+    return redirect(url_for("index"))
+
+
+@app.route("/ordens/<int:ordem_id>/excluir", methods=["POST"])
+@login_obrigatorio
+def excluir_ordem(ordem_id):
+    """Exclui uma ordem de serviço, completando as operações CRUD."""
+    with conectar() as conexao:
+        cursor = conexao.execute(
+            "DELETE FROM ordens_servico WHERE id = ?", (ordem_id,)
+        )
+        excluida = cursor.rowcount > 0
+
+    if not excluida:
+        return recusar("Ordem não encontrada.", 404)
+
+    flash(f"Ordem #{ordem_id} excluída.", "sucesso")
+    return redirect(url_for("index"))
 
 
 # ---------- 7. Testes ----------

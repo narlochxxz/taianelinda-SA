@@ -8,11 +8,12 @@
 
 # O QUE O SISTEMA FAZ?
  
-- Login e cadastro de usuários (senhas guardadas com hash)
+- Login e cadastro de usuários (senhas guardadas com hash; criação de novas contas somente após entrar como administrador)
 - Cadastro de veículos; o cliente é criado junto, ou reaproveitado se já existir (mesmo nome e telefone).
 - Validação de placa (formato antigo `ABC1234` e Mercosul `ABC1D23`) e de telefone.
 - Aberture de ordens de serviço com mão de obra + peças; o total é calculado.
-- Acompanhamento de status: `aberta→ em andamento → concluída`. OUtras mudanças são recusadas.
+- Acompanhamento de status: `aberta → em andamento → concluída`. Outras mudanças são recusadas.
+- Exclusão de ordens de serviço (operação DELETE do CRUD).
 - Busca por placa, cliente ou serviço, e filtro por status.
 - Painel com quantidade de ordens por situação e valor total.
 - Backup de todos os dados em `.json`
@@ -60,6 +61,7 @@ Na primeira execução é criado o usuário `admin`
 | `ADMIN_SENHA` | Senha do usuário admin na primeira execução |
 | `SECRET_KEY` | Chave das sessões (defina em qualquer uso fora do seu computador) |
 | `FLASK_DEBUG` | Liga o modo de depuração (somente em desenvolvimento) |
+| `COOKIE_SECURE` | Defina `1` quando o sistema estiver publicado com HTTPS |
 
 # Exemplo ( Windowns PowerShell):
 
@@ -100,3 +102,9 @@ Os testes cobrem placas, valores, orçamentos, nomes, telefones, datas, usuário
 # Banco de dados
 
 Tabelas:`clientes, veículos, ordens_servico,` e `usuários`. Um cliente tem vários veículos, e um veículo tem várias ordens de serviço. A estrutura completa está em `banco_de_dados/estrutura.sql`.
+
+## Segurança e criação de usuários
+
+Os formulários POST usam token CSRF. Para criar outros usuários, entre primeiro com a conta `admin` e acesse `/cadastro`. O cadastro público foi restringido para impedir que visitantes criem contas sem autorização.
+
+Em produção, configure uma `SECRET_KEY` longa e aleatória e use `COOKIE_SECURE=1` somente quando o site estiver servido por HTTPS. Não use `FLASK_DEBUG=1` em produção.

@@ -4,33 +4,44 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Criar conta · Oficina Mecânica</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}?v=2">
 </head>
 <body>
-  <main>
-    <h1>Criar conta</h1>
+  <main class="login-container">
+    <form class="login-form" method="POST" action="{{ url_for('cadastro') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="login-logo"><span>OM</span></div>
+      <h1>Criar conta</h1>
+      <p>Cadastre um novo acesso ao sistema.</p>
 
-    {% with mensagens = get_flashed_messages(with_categories=true) %}
-      {% for categoria, texto in mensagens %}
-        <p class="{{ categoria }}">{{ texto }}</p>
-      {% endfor %}
-    {% endwith %}
+      {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% if mensagens %}
+          <div class="mensagens">
+            {% for categoria, texto in mensagens %}
+              <p class="mensagem-{{ categoria }}" role="{{ 'alert' if categoria == 'erro' else 'status' }}">{{ texto }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
 
-    <form method="POST" action="{{ url_for('cadastro') }}">
-      <label for="usuario">Usuário</label>
-      <input type="text" id="usuario" name="usuario" value="{{ form.get('usuario', '') }}"
-             minlength="3" maxlength="20" required autofocus>
-
-      <label for="senha">Senha (mínimo 6 caracteres)</label>
-      <input type="password" id="senha" name="senha" minlength="6" required>
-
-      <label for="confirmar">Confirmar senha</label>
-      <input type="password" id="confirmar" name="confirmar" minlength="6" required>
-
+      <div class="input-group">
+        <label for="usuario">Usuário</label>
+        <input type="text" id="usuario" name="usuario" value="{{ form.get('usuario', '') }}"
+               minlength="3" maxlength="20" autocomplete="username" required autofocus>
+      </div>
+      <div class="input-group">
+        <label for="senha">Senha (mínimo 6 caracteres)</label>
+        <input type="password" id="senha" name="senha" minlength="6"
+               autocomplete="new-password" required>
+      </div>
+      <div class="input-group">
+        <label for="confirmar">Confirmar senha</label>
+        <input type="password" id="confirmar" name="confirmar" minlength="6"
+               autocomplete="new-password" required>
+      </div>
       <button type="submit">Criar conta</button>
+      <p class="register">Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
     </form>
-
-    <p>Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
   </main>
 </body>
 </html>

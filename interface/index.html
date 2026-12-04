@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Oficina Mecânica</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2">
 </head>
 <body>
 {# ---------- Funções e contadores do painel ---------- #}
@@ -31,7 +31,11 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
             </div>
             <div class="topo-resumo">
                 {{ veiculos | length }} veículo(s) cadastrado(s)
-                · {{ usuario }} · <a href="/logout" style="color:#fff">Sair</a>
+                · {{ usuario }} ·
+                <form class="form-logout" action="{{ url_for('logout') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">Sair</button>
+                </form>
             </div>
         </div>
     </header>
@@ -41,11 +45,11 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
         <!-- Mensagens de sucesso e erro -->
         {% with mensagens = get_flashed_messages(with_categories=true) %}
         {% if mensagens %}
-        <section class="avisos" role="status">
+        <section class="avisos">
             {% for categoria, texto in mensagens %}
-            <div class="aviso aviso-{{ categoria }}">
+            <div class="aviso aviso-{{ categoria }}" role="{{ 'alert' if categoria == 'erro' else 'status' }}">
                 <span>{{ texto }}</span>
-                <button type="button" aria-label="Fechar aviso" onclick="this.parentElement.remove()">×</button>
+                <button type="button" class="fechar-aviso" aria-label="Fechar aviso">×</button>
             </div>
             {% endfor %}
         </section>
@@ -104,7 +108,7 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
                     <h2>Ordens de serviço</h2>
                     <div class="acoes-topo">
                         <input class="busca" id="busca" type="search" placeholder="Buscar placa, cliente ou serviço" aria-label="Buscar ordens">
-                        <a class="btn-sec" href="/exportar" title="Baixa todos os dados em um arquivo .json">Baixar backup (.json)</a>
+                        <a class="btn-sec" href="{{ url_for('exportar') }}" title="Baixa todos os dados em um arquivo .json">Baixar backup (.json)</a>
                     </div>
                 </div>
 
@@ -119,8 +123,8 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
                     <table id="tabela-ordens">
                         <thead>
                             <tr>
-                                <th>Nº</th><th>Placa</th><th>Serviço</th><th>Datas</th>
-                                <th class="num">Valor</th><th>Status</th>
+                                <th scope="col">Nº</th><th scope="col">Placa</th><th scope="col">Serviço</th><th scope="col">Datas</th>
+                                <th scope="col" class="num">Valor</th><th scope="col">Status</th><th scope="col">Ações</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -146,19 +150,29 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <form class="form-status" action="/ordens/{{ o.id }}/status" method="post">
+                                    <form class="form-status" action="{{ url_for('atualizar_status', ordem_id=o.id) }}" method="post">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <select name="status" class="status {{ classe[o.status] }}"
                                                 aria-label="Status da ordem {{ o.id }}">
                                             {% for s in ([o.status] + (transicoes[o.status] | list)) %}
                                             <option value="{{ s }}" {% if s == o.status %}selected{% endif %}>{{ s | capitalize }}</option>
                                             {% endfor %}
                                         </select>
+                                        {% if transicoes[o.status] %}
+                                        <button class="btn-mini" type="submit">Salvar</button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                                <td>
+                                    <form class="form-excluir" action="{{ url_for('excluir_ordem', ordem_id=o.id) }}" method="post">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button class="btn-excluir" type="submit">Excluir</button>
                                     </form>
                                 </td>
                             </tr>
                             {% endfor %}
                             <tr class="vazio" id="linha-vazia" {% if ordens %}hidden{% endif %}>
-                                <td colspan="6">
+                                <td colspan="7">
                                     {% if ordens %}Nenhuma ordem encontrada com esses filtros.{% else %}Nenhuma ordem aberta ainda.{% endif %}
                                 </td>
                             </tr>
@@ -169,7 +183,8 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
 
             <!-- ABA: Nova ordem -->
             <section class="painel" role="tabpanel" id="painel-nova-ordem" aria-labelledby="aba-nova-ordem" hidden>
-                <form class="cartao cartao-form" action="/ordens" method="post" data-destino="ordens">
+                <form class="cartao cartao-form" action="{{ url_for('abrir_ordem') }}" method="post" data-destino="ordens">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <h2>Nova ordem de serviço</h2>
                     <p class="ajuda">O valor total é mão de obra + peças.</p>
 
@@ -206,7 +221,8 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
 
             <!-- ABA: Novo veículo -->
             <section class="painel" role="tabpanel" id="painel-novo-veiculo" aria-labelledby="aba-novo-veiculo" hidden>
-                <form class="cartao cartao-form" action="/cadastrar" method="post" data-destino="veiculos">
+                <form class="cartao cartao-form" action="{{ url_for('cadastrar') }}" method="post" data-destino="veiculos">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <h2>Novo veículo</h2>
                     <p class="ajuda">Se o cliente já existir (mesmo nome e telefone), o veículo é ligado a ele.</p>
 
@@ -245,7 +261,7 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
                 <div class="tabela-rolagem">
                     <table>
                         <thead>
-                            <tr><th>Placa</th><th>Modelo</th><th>Cliente</th><th>Telefone</th></tr>
+                            <tr><th scope="col">Placa</th><th scope="col">Modelo</th><th scope="col">Cliente</th><th scope="col">Telefone</th></tr>
                         </thead>
                         <tbody>
                             {% for v in veiculos %}
@@ -265,8 +281,8 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
         </div>
     </main>
 
-    <footer class="rodape">Sistema de Oficina Mecânica · Flask + SQLite</footer>
+    <footer class="rodape">Sistema de Oficina Mecânica</footer>
 
-    <script src="/static/script.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=2" defer></script>
 </body>
 </html>

@@ -19,6 +19,7 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
+        color-scheme: dark;
         --bg: #0b1020;
         --superficie: #131a2e;
         --texto: #e6eaf6;
@@ -374,4 +375,45 @@ tbody tr:hover { background: color-mix(in srgb, var(--primaria) 5%, transparent)
 @media (max-width: 760px) {
     .acoes-topo { justify-content: stretch; width: 100%; }
     .acoes-topo .busca { flex: 1; min-width: 0; }
+}
+
+
+/* ---------- Ajustes de acessibilidade e ações ---------- */
+.btn:focus-visible, .btn-sec:focus-visible, .btn-mini:focus-visible,
+.btn-excluir:focus-visible, .form-logout button:focus-visible,
+.chip:focus-visible, .fechar-aviso:focus-visible {
+    outline: 2px solid var(--primaria);
+    outline-offset: 3px;
+}
+.form-logout { display: inline; margin: 0; }
+.form-logout button {
+    font: inherit;
+    color: #fff;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.btn-mini, .btn-excluir {
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 600;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    padding: 6px 9px;
+    cursor: pointer;
+}
+.btn-mini { color: var(--primaria); background: var(--primaria-suave); }
+.btn-excluir { color: var(--erro); background: var(--erro-bg); }
+.form-excluir { margin: 0; }
+.form-status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fechar-aviso { cursor: pointer; }
+@media (prefers-color-scheme: dark) {
+    .btn, .aba[aria-selected="true"] {
+        color: #111827;
+    }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+    .stat-destaque { grid-column: span 2; }
 }

@@ -19,6 +19,7 @@
         <form class="login-form"
               action="{{ url_for('login') }}"
               method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
             <div class="login-logo">
                 <span>OM</span>
@@ -28,28 +29,32 @@
 
             <p>Entre na sua conta para continuar.</p>
 
-            {% with mensagens = get_flashed_messages() %}
+            {% with mensagens = get_flashed_messages(with_categories=true) %}
                 {% if mensagens %}
                     <div class="mensagens">
-                        {% for mensagem in mensagens %}
-                            <p>{{ mensagem }}</p>
+                        {% for categoria, mensagem in mensagens %}
+                            <p class="mensagem-{{ categoria }}" role="{{ 'alert' if categoria == 'erro' else 'status' }}">{{ mensagem }}</p>
                         {% endfor %}
                     </div>
                 {% endif %}
             {% endwith %}
 
             <div class="input-group">
+                <label for="usuario">Usuário</label>
                 <input
                     type="text"
+                    id="usuario"
                     name="usuario"
-                    placeholder="Mecânico"
+                    placeholder="Usuário"
                     autocomplete="username"
                     required>
             </div>
 
             <div class="input-group">
+                <label for="senha">Senha</label>
                 <input
                     type="password"
+                    id="senha"
                     name="senha"
                     placeholder="Senha"
                     autocomplete="current-password"
@@ -61,7 +66,7 @@
             </button>
 
             <p class="register">
-                Não tem conta? <a href="{{ url_for('cadastro') }}">Criar conta</a><br>
+                Ainda não tem conta? <a href="{{ url_for('cadastro') }}">Criar conta</a><br>
                 Sistema de gerenciamento
                 <strong>Oficina Mecânica</strong>
             </p>
