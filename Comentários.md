@@ -1,99 +1,80 @@
-# Devolutiva formativa — B4 da SA
 
-**Estudante:** Taiane Emanuely Narloch  
-**Turma:** Rio Negrinho — Manhã  
-**Unidade Curricular:** Programação de Aplicativos  
-**Projeto:** Oficina Mecânica  
-**Atividade:** Implementação de banco de dados e operações CRUD  
-**Referência da revisão:** 02/12/2026  
-**Arquivo analisado:** `codigo/app.py`
+# Devolutiva – Atividade 04 | Produto Final
 
-## O que você já conseguiu desenvolver
+**Aluna:** Taiane Emanuely Narloch  
+**Projeto:** Sistema de Oficina Mecânica
 
-Taiane, o banco da oficina passou a ser parte central do fluxo de atendimento.
+## Evolução do projeto
 
-Em vez de registrar uma ordem de serviço isoladamente, você vinculou clientes, veículos e ordens no SQLite.
+Taiane, o sistema de gerenciamento da oficina mecânica apresentou melhorias importantes nesta etapa final, especialmente nas operações relacionadas às ordens de serviço, à segurança e à validação das informações.
 
-Essa organização permite recuperar informações relacionadas e evita que todos os dados precisem ser repetidos em cada atendimento.
+Um diferencial da sua entrega foi a criação do arquivo CORRECOES_REALIZADAS.md, que permite identificar quais alterações foram realizadas após a revisão técnica.
 
-Pontos positivos identificados:
+A inclusão da operação de exclusão das ordens de serviço também representa um avanço importante, pois completa as quatro operações fundamentais do CRUD para essa entidade.
 
-- As tabelas `clientes`, `veiculos` e `ordens_servico` representam entidades distintas.
-- O cadastro procura clientes pelo telefone e veículos pela placa antes de inserir registros.
-- As consultas relacionam veículos, clientes e ordens de serviço.
-- O código utiliza parâmetros SQL.
-- Existem operações de confirmação e reversão de transações.
-- A rota responsável pela alteração da situação da ordem executa `UPDATE`.
-- As funcionalidades estão integradas à aplicação Flask.
+## Pontos positivos
 
-## Comparação com a devolutiva anterior
+- Integração entre Flask, interface web e SQLite.
+- Modelagem relacional de clientes, veículos, ordens de serviço e usuários.
+- Utilização de chaves primárias e estrangeiras.
+- Implementação das quatro operações CRUD das ordens de serviço.
+- Validação de placas no formato antigo e Mercosul.
+- Controle das transições de status das ordens.
+- Armazenamento de senhas utilizando hash.
+- Implementação de proteção CSRF.
+- Tratamento de valores monetários no formato brasileiro.
+- Interface responsiva com tema claro e escuro.
+- Implementação de testes automatizados utilizando assert.
+- Registro das correções realizadas após a revisão.
 
-### 1. Integração entre formulários e persistência — ATENDIDO
+## Pontos que precisam ser aprimorados
 
-As rotas de cadastro de veículos e ordens utilizam SQL.
+### Testes unitários
 
-### 2. Separação de responsabilidades — PARCIALMENTE ATENDIDO
+A função testar_funcoes() apresenta testes interessantes para validar as regras de negócio do sistema.
 
-O código organiza conexões e operações, mas ainda reúne rotas, regras de negócio e persistência.
+Entretanto, conforme informado no próprio relatório de correções, esses testes não foram executados no ambiente utilizado.
 
-### 3. Testes — PARCIALMENTE ATENDIDO
+É necessário instalar as dependências e executar:
 
-Existe uma função denominada `testar_funcoes()`.
+python codigo/app.py --testar
 
-Amplie os testes para verificar também as operações realizadas diretamente no SQLite.
+Além disso, recomenda-se criar testes específicos para verificar o cadastro de veículos, a abertura de ordens, a alteração de status, a exclusão de registros e a persistência das informações.
 
-## O que precisa ser corrigido
+Os resultados devem ser registrados para comprovar a qualidade do aplicativo.
 
-### 4. Completar a quarta operação do CRUD
+### Banco de dados
 
-Não foi identificada uma operação `DELETE` no arquivo analisado.
+O banco apresenta uma estrutura coerente com o funcionamento de uma oficina mecânica.
 
-**Como melhorar:** criar uma ação de exclusão para um registro sem dependências ou implementar uma regra documentada de exclusão lógica.
+Entretanto, recomenda-se ampliar as restrições de integridade diretamente no banco, evitando valores negativos e situações de ordens inválidas.
 
-Caso utilize o cancelamento de ordens, procure explicar a diferença entre cancelar um atendimento e excluir permanentemente um registro.
+Também seria interessante implementar a edição dos dados de clientes e veículos, ampliando as possibilidades de gerenciamento.
 
-### 5. Definir mudanças válidas de situação
+### Organização do código
 
-Uma ordem concluída não deveria retornar automaticamente para uma etapa anterior sem uma regra específica.
+Embora o app.py apresente funções bem identificadas e comentadas, concentra as regras de negócio, autenticação, acesso ao banco e rotas Flask.
 
-**Como melhorar:** centralizar as transições permitidas e verificar a situação atual antes de executar o `UPDATE`.
+Uma evolução interessante seria separar essas responsabilidades em módulos específicos.
 
-Por exemplo, uma ordem em atendimento pode avançar para concluída. O retorno de uma ordem concluída exige uma regra própria.
+### Documentação
 
-### 6. Proteger os relacionamentos
+O README ainda informa que uma conta administrativa é criada automaticamente e que o cadastro de usuários depende dessa conta.
 
-A exclusão de um cliente ou veículo pode afetar ordens de serviço existentes.
+Na versão atual, essa funcionalidade foi modificada.
 
-**Como melhorar:** habilitar e testar as chaves estrangeiras do SQLite e definir uma regra que preserve o histórico da oficina.
+É necessário atualizar a documentação para refletir o funcionamento efetivo do aplicativo.
 
-## Oportunidades de melhoria
+## Avaliação em dupla
 
-Continue separando gradualmente as funções de banco de dados das rotas Flask.
+O registro das correções realizadas demonstra aproveitamento da revisão técnica e preocupação em solucionar os problemas identificados.
 
-Também vale revisar a utilização de valores monetários, evitando diferenças de arredondamento entre os orçamentos e os registros armazenados.
+Esse processo contribuiu especialmente para a melhoria da segurança, da organização da interface e das operações CRUD.
 
-## Testes recomendados
+## Considerações finais
 
-| Teste | Resultado esperado |
-|---|---|
-| Cadastrar cliente, veículo e ordem | A listagem apresenta os dados relacionados corretamente |
-| Cadastrar a mesma placa novamente | O sistema evita duplicidades indevidas |
-| Alterar uma ordem e reiniciar | A nova situação permanece no banco |
-| Excluir um veículo com ordem vinculada | O histórico é preservado |
-| Tentar uma transição inválida | A operação é rejeitada com mensagem clara |
+O sistema apresenta uma proposta coerente com as necessidades de uma oficina mecânica e demonstra evolução nas capacidades de programação, integração com banco de dados e desenvolvimento de interfaces.
 
-## Prioridades para a próxima versão
+O principal ponto de atenção nesta etapa é a comprovação do funcionamento das funcionalidades por meio da execução dos testes e do registro dos resultados.
 
-- [ ] Completar a operação de exclusão.
-- [ ] Definir as transições permitidas das ordens.
-- [ ] Testar os relacionamentos entre tabelas.
-- [ ] Separar gradualmente rotas e persistência.
-- [ ] Registrar os resultados dos testes.
-
-## Mensagem final
-
-Taiane, a relação entre as tabelas é um dos pontos mais interessantes da sua solução.
-
-Na próxima entrega, procure explicar por que uma ordem precisa estar vinculada a um veículo e como o banco pode evitar registros inconsistentes.
-
-Sua aplicação já apresenta uma boa estrutura de integração. Agora, concentre-se nas situações excepcionais que podem ocorrer durante a utilização de um sistema real de oficina.
+Continue aprimorando a preocupação com a qualidade do produto, garantindo que as funcionalidades desenvolvidas sejam acompanhadas de testes e documentação atualizada.
