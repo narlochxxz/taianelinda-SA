@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | Oficina Mecânica</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='login.css') }}">
+</head>
+
+<body>
+
+    <main class="login-container">
+
+        <form class="login-form"
+              action="{{ url_for('login') }}"
+              method="POST">
+
+            <div class="login-logo">
+                <span>OM</span>
+            </div>
+
+            <h1>Bem-vindo!</h1>
+
+            <p>Entre na sua conta para continuar.</p>
+
+            {% with mensagens = get_flashed_messages() %}
+                {% if mensagens %}
+                    <div class="mensagens">
+                        {% for mensagem in mensagens %}
+                            <p>{{ mensagem }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="input-group">
+                <input
+                    type="text"
+                    name="usuario"
+                    placeholder="Mecânico"
+                    autocomplete="username"
+                    required>
+            </div>
+
+            <div class="input-group">
+                <input
+                    type="password"
+                    name="senha"
+                    placeholder="Senha"
+                    autocomplete="current-password"
+                    required>
+            </div>
+
+            <button type="submit">
+                Entrar
+            </button>
+
+            <p class="register">
+                Não tem conta? <a href="{{ url_for('cadastro') }}">Criar conta</a><br>
+                Sistema de gerenciamento
+                <strong>Oficina Mecânica</strong>
+            </p>
+
+        </form>
+
+    </main>
+
+</body>
+</html>

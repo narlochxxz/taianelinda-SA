@@ -1,121 +1,102 @@
-# Da Ideia ao Código: Construção de Aplicações Funcionais
+[!IMPORTANT]
+# OFICINA MECÂNICA
 
-**Curso:** Técnico em Desenvolvimento de Sistemas  
-**Unidade curricular:** Programação de Aplicativos  
-**Situação de Aprendizagem (SA) nº 1**  
-**Material comum às turmas da manhã e da tarde**
+**Curso**: Técnico em Desenvolvimento de Sistemas
+**Unidade Curricular**: Programação de Aplicativos
+**Situação de aprendizagem n°1**: Da ideia ao código
+**Autora**:Taiane EManuely Narloch
 
-## Seu primeiro desafio como desenvolvedor
+# O QUE O SISTEMA FAZ?
+ 
+- Login e cadastro de usuários (senhas guardadas com hash)
+- Cadastro de veículos; o cliente é criado junto, ou reaproveitado se já existir (mesmo nome e telefone).
+- Validação de placa (formato antigo `ABC1234` e Mercosul `ABC1D23`) e de telefone.
+- Aberture de ordens de serviço com mão de obra + peças; o total é calculado.
+- Acompanhamento de status: `aberta→ em andamento → concluída`. OUtras mudanças são recusadas.
+- Busca por placa, cliente ou serviço, e filtro por status.
+- Painel com quantidade de ordens por situação e valor total.
+- Backup de todos os dados em `.json`
 
-> Imagine que você acabou de entrar para a equipe de uma empresa de tecnologia.
-> A empresa atende clientes de diferentes setores, e cada cliente deseja
-> automatizar um processo ou resolver um problema.
->
-> Seu papel é **escolher um desses clientes, entender sua necessidade e construir,
-> etapa por etapa, um aplicativo funcional**.
-> Você não precisa ter um projeto pronto: vamos começar pelo código, aprender a
-> criar a interface e depois integrar um banco de dados.
+# Tecnologias
 
-**Escolha somente um projeto entre as dez opções previstas na SA:**
+Python 3.10+, Flask, SQlite, HTML, CSS e JavaScript.
 
-1. Delivery de comida
-2. Aplicativo de transporte
-3. Loja de departamentos
-4. Streaming de vídeo
-5. Gerenciamento de estoque
-6. Hospital
-7. Escola
-8. Empresa de Recursos Humanos (RH)
-9. Oficina mecânica
-10. Fábrica de chocolate
+# Como executar 
 
-Cada projeto tem particularidades. Pense no que o usuário desse sistema precisa
-fazer, qual informação será recebida e qual resultado o aplicativo deve produzir.
+1. instale o Python 3.10 ou mais novo.
+2. (Opcional) Crie um ambiente Virtual:)
 
-Leia a **[Situação de Aprendizagem integral](documentos/SA_INTEGRAL.md)**.
-O texto institucional está reproduzido nessa página, separado das orientações do professor.
 
-## Como o projeto será desenvolvido?
+```python -m venv venv
+venv\Scripts\activate        # Windows  
+source venv/bin/activate     # Linux / macOS
+```
 
-| Etapa | Foco | Resultado a demonstrar |
-| --- | --- | --- |
-| **Bloco 2 — Entrega 1** | Código Python | Uma funcionalidade inicial executável; código-fonte organizado e comentado; testes e explicação da solução. |
-| **Etapa de interface** | HTML, CSS e interação | Interface funcional relacionada ao projeto escolhido. |
-| **Etapa de banco de dados** | Modelo relacional e SQL | Estrutura do banco e operações de cadastro, consulta, atualização e exclusão, conforme os requisitos. |
-| **Etapa integradora** | Aplicação completa | Código, interface e banco integrados; documentação técnica e apresentação. |
+3. Instale a depencdência:
 
-**Na avaliação prática B2 será cobrado o código Python, não o HTML/CSS nem o banco de dados.**
-As etapas seguintes serão orientadas ao longo das aulas. As datas, critérios
-específicos e instrumentos de avaliação serão comunicados pelo professor.
+```pip install flask```
 
-### O que observar na Entrega 1 (B2)?
+4. Na pasta raiz do projeto, inicie o servidor:
 
-- Uma funcionalidade inicial adequada ao problema escolhido.
-- Organização do código, nomes claros e comentários úteis.
-- Aplicação de funções, classes ou módulos, quando apropriado ao problema.
-- Execução e capacidade de explicar o que o programa faz.
-- Testes e verificação de entradas inválidas, quando aplicável.
+```python codigo/app.py```
 
-Esses itens sintetizam as capacidades do bloco; **não substituem o enunciado
-nem os critérios de avaliação comunicados em aula**.
+5. Abra no navegador:http://127.0.0.1:5000
 
-## Estrutura do repositório
+O banco `banco_de_dados/oficina.db` é criado automaticamente na primeira execução.
 
-```text
+# Primeiro acesso
+
+Na primeira execução é criado o usuário `admin`
+ - Se a variável `ADMIN_SENHA` estiver definida, ela é a senha
+ - se não estiver, uma senha aleatória aparece no **terminal** (uma única vez).
+
+ Também é possível criar outra conta em **criar conta** na tela de login.
+
+ # Variáveis de ambiente (opcionais)
+
+
+| **Variável** | **Para que serve** |
+| --- | --- |
+| `ADMIN_SENHA` | Senha do usuário admin na primeira execução |
+| `SECRET_KEY` | Chave das sessões (defina em qualquer uso fora do seu computador) |
+| `FLASK_DEBUG` | Liga o modo de depuração (somente em desenvolvimento) |
+
+# Exemplo ( Windowns PowerShell):
+
+```$env:ADMIN_SENHA = "minha-senha"
+$env:FLASK_DEBUG = "1"
+python codigo/app.py
+```
+
+# Como rodar os testes
+
+```python codigo/app.py --testar```
+
+se tudo estiver certo, aparece `Todos os testes passaram`
+
+Os testes cobrem placas, valores, orçamentos, nomes, telefones, datas, usuários, fluxo de status e hash de senha.
+
+# Estrutura do Projeto
+
+```
 .
 ├── README.md
 ├── documentos/
 │   └── SA_INTEGRAL.md
 ├── codigo/
-│   └── app.py
+│   └── app.py              # rotas Flask, regras e acesso ao banco
 ├── interface/
-│   ├── index.html
+│   ├── index.html          # tela principal (abas)
+│   ├── login.html
+│   ├── cadastro.html
 │   ├── style.css
-│   └── script.js
-├── banco_de_dados/
-│   ├── estrutura.sql
-│   └── crud.sql
-└── .gitignore
+│   ├── login.css
+│   └── script.js           # abas, filtros, máscaras e prévia do total
+└── banco_de_dados/
+    ├── estrutura.sql       # tabelas
+    └── crud.sql            # comandos de criar, ler, atualizar e apagar
 ```
 
-**Todos os arquivos de código, interface e banco estão vazios propositalmente.**
-Você desenvolverá seu próprio projeto. Não existe solução pronta nesse repositório.
+# Banco de dados
 
-- **`codigo/app.py`**: seu código Python.
-- **`interface/`**: estrutura, estilo e comportamentos da interface.
-- **`banco_de_dados/`**: definição das tabelas e comandos SQL do seu sistema.
-- **`documentos/SA_INTEGRAL.md`**: enunciado e capacidades institucionais da SA.
-
-A estrutura é um ponto de partida; o professor orientará possíveis ajustes.
-
-## Como registrar e entregar seu trabalho
-
-1. Leia a SA e selecione seu projeto.
-2. No repositório-base, clique em **Use this template → Create a new repository**.
-3. Crie **um repositório privado na sua própria conta**, com nome identificável para a disciplina.
-4. Clone seu repositório individual no computador e trabalhe nos arquivos da etapa atual.
-5. Faça `commit` e `push` no **seu próprio repositório**, registrando sua evolução.
-6. Compartilhe o link com o professor e, se solicitado, convide-o como colaborador para acesso ao repositório privado.
-7. Apresente a funcionalidade em execução e explique suas decisões técnicas.
-
-> **Atenção:** não envie suas entregas à `main` do repositório-base do professor.
-> Cada aluno terá histórico próprio, e os trabalhos não serão misturados.
-> Em repositórios privados de contas pessoais, convidar alguém como colaborador
-> também lhe concede permissão de escrita nesse repositório individual.
-
-### Exemplos de mensagens de commit
-
-- `docs: registra escolha do contexto`
-- `feat: inicia primeira funcionalidade`
-- `refactor: organiza funções e comentários`
-- `test: verifica comportamento com entrada inválida`
-
-## Conduta e cuidados
-
-Desenvolva suas próprias soluções, teste o que escrever e esteja preparado para
-explicar o código. Use dados fictícios e **não publique senhas, credenciais,
-chaves de API nem dados pessoais reais**.
-
-**Documento de referência:** [Situação de Aprendizagem nº 1 — Da Ideia ao Código](documentos/SA_INTEGRAL.md).
-
-Tema: Oficina Mecânica.
+Tabelas:`clientes, veículos, ordens_servico,` e `usuários`. Um cliente tem vários veículos, e um veículo tem várias ordens de serviço. A estrutura completa está em `banco_de_dados/estrutura.sql`.

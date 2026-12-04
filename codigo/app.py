@@ -2,15 +2,19 @@
 import math
 import os
 import random
+import json
 import re
+import secrets
 import sqlite3
 import string
 import sys
 from contextlib import contextmanager
 from datetime import datetime
+from functools import wraps
 from pathlib import Path
 
-from flask import Flask, flash, redirect, render_template, request
+from flask import Flask, Response, flash, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 # ---------- 1. Configurações ----------
 BASE = Path(__file__).resolve().parent.parent
@@ -19,6 +23,14 @@ CAMINHO_DB = BASE / "banco_de_dados" / "oficina.db"
 # Formato antigo (ABC1234) ou Mercosul (ABC1D23)
 PADRAO_PLACA = r'[A-Z]{3}[0-9]{4}|[A-Z]{3}[0-9][A-Z][0-9]{2}'
 STATUS_VALIDOS = ("aberta", "em andamento", "concluída")
+
+# Fluxo da oficina: de cada status, para quais é permitido ir.
+# aberta -> em andamento -> concluída (concluída não volta atrás).
+TRANSICOES = {
+    "aberta": ("em andamento",),
+    "em andamento": ("concluída",),
+    "concluída": (),
+}
 
 
 # ---------- 2. Lógica: placas ----------
@@ -154,6 +166,12 @@ CREATE TABLE IF NOT EXISTS ordens_servico (
     data_conclusao TEXT,
     FOREIGN KEY (veiculo_id) REFERENCES veiculos(id)
 );
+
+CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario TEXT NOT NULL UNIQUE,
+    senha_hash TEXT NOT NULL
+);
 """
 
 COLUNAS_NOVAS = {
@@ -176,11 +194,28 @@ def atualizar_estrutura(conexao):
                 conexao.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {definicao}")
 
 
+def garantir_admin(conexao):
+    """Cria o usuário 'admin' se a tabela estiver vazia (primeira execução)."""
+    total = conexao.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]
+    if total == 0:
+        # Sem senha padrão fixa: usa ADMIN_SENHA ou gera uma aleatória e mostra uma única vez.
+        senha = os.environ.get("ADMIN_SENHA")
+        if not senha:
+            senha = secrets.token_urlsafe(8)
+            print(f"[primeira execução] usuário: admin | senha gerada: {senha}")
+        conexao.execute(
+            "INSERT INTO usuarios (usuario, senha_hash) VALUES (?, ?)",
+            ("admin", generate_password_hash(senha)),
+        )
+
+
 def criar_tabelas():
-    """Cria as tabelas se ainda não existirem e atualiza bancos antigos."""
+    """Cria a pasta e o arquivo do banco (se não existirem), as tabelas e atualiza bancos antigos."""
+    CAMINHO_DB.parent.mkdir(parents=True, exist_ok=True)  # cria banco_de_dados/
     with conectar() as conexao:
         conexao.executescript(ESTRUTURA)
         atualizar_estrutura(conexao)
+        garantir_admin(conexao)
 
 
 def obter_ou_criar_cliente(conexao, nome, telefone):
@@ -209,8 +244,9 @@ app = Flask(
     static_folder=str(BASE / "interface"),
     static_url_path="/static",
 )
-# Necessária para as mensagens (flash). Em efina a variável SECRET_KEY.
-app.secret_key = os.environ.get("SECRET_KEY", "chave-de-desenvolvimento")
+# Necessária para as mensagens (flash) e para o login (session).
+# Sem SECRET_KEY definida, gera uma chave aleatória (o login cai ao reiniciar o servidor).
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 # Filtros usados no HTML: {{ valor | data }} e {{ valor | telefone }}
 app.add_template_filter(formatar_data, "data")
@@ -219,6 +255,100 @@ app.add_template_filter(formatar_telefone, "telefone")
 criar_tabelas()
 
 
+# ---------- 6.1 Login e cadastro ----------
+def validar_usuario(usuario):
+    """Nome de usuário: de 3 a 20 letras, números, ponto ou sublinhado."""
+    return re.fullmatch(r"[A-Za-z0-9_.]{3,20}", usuario) is not None
+
+
+def buscar_usuario(usuario):
+    """Busca o usuário na tabela 'usuarios'. Retorna None se não existir."""
+    with conectar() as conexao:
+        return conexao.execute(
+            "SELECT usuario, senha_hash FROM usuarios WHERE usuario = ?", (usuario,)
+        ).fetchone()
+
+
+def login_obrigatorio(funcao):
+    """Redireciona para o login se a pessoa não estiver autenticada."""
+    @wraps(funcao)
+    def protegida(*args, **kwargs):
+        if "usuario" not in session:
+            return redirect(url_for("login"))
+        return funcao(*args, **kwargs)
+    return protegida
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Tela de login (login.html). Se já estiver logado, vai para a principal."""
+    if "usuario" in session:
+        return redirect("/")
+
+    if request.method == "POST":
+        usuario = request.form.get("usuario", "").strip().lower()
+        senha = request.form.get("senha", "")
+
+        registro = buscar_usuario(usuario)
+        if registro and check_password_hash(registro["senha_hash"], senha):
+            session["usuario"] = usuario
+            return redirect("/")
+
+        flash("Usuário ou senha inválidos.", "erro")
+        return render_template("login.html"), 401
+
+    return render_template("login.html")
+
+
+@app.route("/cadastro", methods=["GET", "POST"])
+def cadastro():
+    """Tela de cadastro (cadastro.html): cria um novo usuário de acesso."""
+    if "usuario" in session:
+        return redirect("/")
+
+    if request.method == "POST":
+        usuario = request.form.get("usuario", "").strip().lower()
+        senha = request.form.get("senha", "")
+        confirmar = request.form.get("confirmar", "")
+
+        erro = None
+        if not validar_usuario(usuario):
+            erro = "Usuário inválido. Use de 3 a 20 letras, números, ponto ou _."
+        elif len(senha) < 6:
+            erro = "A senha precisa ter pelo menos 6 caracteres."
+        elif senha != confirmar:
+            erro = "As senhas não conferem."
+        elif buscar_usuario(usuario):
+            erro = "Esse usuário já existe."
+
+        if erro is None:
+            try:
+                with conectar() as conexao:
+                    conexao.execute(
+                        "INSERT INTO usuarios (usuario, senha_hash) VALUES (?, ?)",
+                        (usuario, generate_password_hash(senha)),
+                    )
+            except sqlite3.IntegrityError:  # outro cadastro igual no mesmo instante
+                erro = "Esse usuário já existe."
+
+        if erro:
+            flash(erro, "erro")
+            return render_template("cadastro.html", form=request.form), 400
+
+        flash("Conta criada! Faça login para entrar.", "sucesso")
+        return redirect(url_for("login"))
+
+    return render_template("cadastro.html", form={})
+
+
+@app.route("/logout")
+def logout():
+    """Encerra a sessão e volta para o login."""
+    session.clear()
+    return redirect(url_for("login"))
+
+
+# ---------- 6.2 Telas e ações ----------
 def montar_pagina(codigo=200, form=None):
     """Monta a tela principal. 'form' devolve ao formulário o que foi digitado."""
     with conectar() as conexao:
@@ -239,7 +369,9 @@ def montar_pagina(codigo=200, form=None):
         veiculos=veiculos,
         ordens=ordens,
         status_validos=STATUS_VALIDOS,
+        transicoes=TRANSICOES,
         form=form or {},
+        usuario=session.get("usuario"),
     )
     return pagina, codigo
 
@@ -251,12 +383,14 @@ def recusar(mensagem, codigo):
 
 
 @app.route("/")
+@login_obrigatorio
 def index():
     """Tela principal: veículos, ordens de serviço e formulários."""
     return montar_pagina()
 
 
 @app.route("/cadastrar", methods=["POST"])
+@login_obrigatorio
 def cadastrar():
     """Cadastra o veículo e o cliente (reaproveita o cliente se já existir)."""
     nome = normalizar_nome(request.form.get("nome", ""))
@@ -298,6 +432,7 @@ def cadastrar():
 
 
 @app.route("/ordens", methods=["POST"])
+@login_obrigatorio
 def abrir_ordem():
     """Abre uma ordem de serviço e calcula o orçamento (mão de obra + peças)."""
     descricao = normalizar_nome(request.form.get("descricao", ""))
@@ -339,16 +474,43 @@ def abrir_ordem():
     return redirect("/")
 
 
-@app.route("/ordens/<int:ordem_id>/status", methods=["POST"])
-def atualizar_status(ordem_id):
-    """Atualiza o status de uma ordem (aberta, em andamento, concluída).
+@app.route("/exportar")
+@login_obrigatorio
+def exportar():
+    """Baixa todos os dados (clientes, veículos e ordens) em um arquivo .json."""
+    with conectar() as conexao:
+        dados = {
+            tabela: [dict(l) for l in conexao.execute(f"SELECT * FROM {tabela}")]
+            for tabela in ("clientes", "veiculos", "ordens_servico")  # nomes fixos, sem entrada do usuário
+        }
+    return Response(
+        json.dumps(dados, ensure_ascii=False, indent=2),
+        mimetype="application/json",
+        headers={"Content-Disposition": "attachment; filename=backup_oficina.json"},
+    )
 
-    Ao concluir, grava a data de conclusão (sem mudar se já estava concluída).
-    Ao reabrir, a data de conclusão é apagada.
+
+@app.route("/ordens/<int:ordem_id>/status", methods=["POST"])
+@login_obrigatorio
+def atualizar_status(ordem_id):
+    """Atualiza o status de uma ordem, respeitando o fluxo em TRANSICOES.
+
+    Ao concluir, grava a data de conclusão.
     """
     status = request.form.get("status", "")
     if status not in STATUS_VALIDOS:
         return recusar("Status inválido.", 400)
+
+    with conectar() as conexao:
+        atual = conexao.execute(
+            "SELECT status FROM ordens_servico WHERE id = ?", (ordem_id,)
+        ).fetchone()
+    if atual is None:
+        return recusar("Ordem não encontrada.", 404)
+    if status != atual["status"] and status not in TRANSICOES[atual["status"]]:
+        return recusar(
+            f"Não é possível mudar de \"{atual['status']}\" para \"{status}\".", 400
+        )
 
     with conectar() as conexao:
         cursor = conexao.execute(
@@ -406,6 +568,23 @@ def testar_funcoes():
     assert formatar_data(None) == "—"
     assert len(agora()) == 19
 
+    # cadastro de usuário
+    assert validar_usuario("maria_01")
+    assert validar_usuario("joao.silva")
+    assert not validar_usuario("ab")                 # curto demais
+    assert not validar_usuario("com espaço")
+    assert not validar_usuario("")
+
+    # fluxo de status
+    assert "em andamento" in TRANSICOES["aberta"]
+    assert "aberta" not in TRANSICOES["concluída"]
+
+    # login (senha guardada como hash)
+    hash_teste = generate_password_hash("abc123")
+    assert hash_teste != "abc123"
+    assert check_password_hash(hash_teste, "abc123")
+    assert not check_password_hash(hash_teste, "errada")
+
     print("Todos os testes passaram.")
 
 
@@ -414,7 +593,5 @@ if __name__ == "__main__":
     if "--testar" in sys.argv:
         testar_funcoes()
     else:
-        app.run(debug=True)
-
-##o html e css estão feitos, mas não prontos.
-##então o código roda perfeitamente, mas a interface não está completa.
+        # Modo de depuração só quando pedido: FLASK_DEBUG=1 python codigo/app.py
+        app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

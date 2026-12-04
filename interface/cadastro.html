@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Criar conta · Oficina Mecânica</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Criar conta</h1>
+
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, texto in mensagens %}
+        <p class="{{ categoria }}">{{ texto }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('cadastro') }}">
+      <label for="usuario">Usuário</label>
+      <input type="text" id="usuario" name="usuario" value="{{ form.get('usuario', '') }}"
+             minlength="3" maxlength="20" required autofocus>
+
+      <label for="senha">Senha (mínimo 6 caracteres)</label>
+      <input type="password" id="senha" name="senha" minlength="6" required>
+
+      <label for="confirmar">Confirmar senha</label>
+      <input type="password" id="confirmar" name="confirmar" minlength="6" required>
+
+      <button type="submit">Criar conta</button>
+    </form>
+
+    <p>Já tem conta? <a href="{{ url_for('login') }}">Entrar</a></p>
+  </main>
+</body>
+</html>

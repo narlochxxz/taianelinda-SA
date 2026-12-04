@@ -29,7 +29,10 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
                     <p>Clientes, veículos e ordens de serviço</p>
                 </div>
             </div>
-            <div class="topo-resumo">{{ veiculos | length }} veículo(s) cadastrado(s)</div>
+            <div class="topo-resumo">
+                {{ veiculos | length }} veículo(s) cadastrado(s)
+                · {{ usuario }} · <a href="/logout" style="color:#fff">Sair</a>
+            </div>
         </div>
     </header>
 
@@ -146,7 +149,7 @@ R$ {{ "{:,.2f}".format(v).replace(",", "#").replace(".", ",").replace("#", ".") 
                                     <form class="form-status" action="/ordens/{{ o.id }}/status" method="post">
                                         <select name="status" class="status {{ classe[o.status] }}"
                                                 aria-label="Status da ordem {{ o.id }}">
-                                            {% for s in status_validos %}
+                                            {% for s in ([o.status] + (transicoes[o.status] | list)) %}
                                             <option value="{{ s }}" {% if s == o.status %}selected{% endif %}>{{ s | capitalize }}</option>
                                             {% endfor %}
                                         </select>
